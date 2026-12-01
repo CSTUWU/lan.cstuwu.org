@@ -5,14 +5,12 @@ import Link from 'next/link';
 import { gsap, ScrollTrigger } from '@/lib/gsap';
 import { Shield, Crosshair, Trophy, Clock, ChevronDown, Activity, Mouse, Sparkles, Radio } from 'lucide-react';
 import Button from '../ui/Button';
-import { getStoredCountdown, saveCountdown, getStoredMatches } from '@/lib/storage';
-import { api } from '@/lib/api';
-import { transformBackendSettings } from '@/lib/transformers';
 import { useRegistrationStatus } from '@/hooks/useRegistrationStatus';
 import { useLiveMatch } from '@/hooks/useLiveMatch';
 
 const DESKTOP_TOTAL_FRAMES = 199;
 const MOBILE_TOTAL_FRAMES = 50;
+const SELECTION_ROUND_DATE = '2026-12-05T09:00:00+05:30';
 
 export default function Hero() {
   const { isOpen } = useRegistrationStatus();
@@ -34,9 +32,9 @@ export default function Hero() {
   const [isReady, setIsReady] = useState<boolean>(false);
 
   const [timeLeft, setTimeLeft] = useState({
-    days: 17,
-    hours: 8,
-    minutes: 45,
+    days: 0,
+    hours: 0,
+    minutes: 0,
     seconds: 0,
   });
 
@@ -50,11 +48,10 @@ export default function Hero() {
     : null;
 
   useEffect(() => {
+    const target = new Date(SELECTION_ROUND_DATE).getTime();
+
     const updateCountdown = () => {
-      const active = getStoredCountdown();
-      const target = new Date(active.tournamentDate).getTime();
-      const now = new Date().getTime();
-      const diff = target - now;
+      const diff = target - Date.now();
 
       if (isNaN(diff) || diff <= 0) {
         setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
@@ -71,25 +68,8 @@ export default function Hero() {
 
     updateCountdown();
 
-    // Query live database directly on mount and synchronize countdown
-    api.public.getSettings().then((res) => {
-      if (res?.success && res.data) {
-        const transformed = transformBackendSettings(res.data);
-        saveCountdown(transformed);
-        updateCountdown();
-      }
-    }).catch(() => {});
-
-    const handleUpdate = () => {
-      updateCountdown();
-    };
-    window.addEventListener('cst_countdown_updated', handleUpdate);
-
     const interval = setInterval(updateCountdown, 1000);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('cst_countdown_updated', handleUpdate);
-    };
+    return () => clearInterval(interval);
   }, []);
 
   const drawFrame = useCallback((frameIndex: number) => {
@@ -523,14 +503,14 @@ export default function Hero() {
           ref={countdownBlockRef}
           className="mb-4 sm:mb-5 w-full max-w-sm sm:max-w-md bg-card/95 border border-gunmetal backdrop-blur-xl p-2.5 sm:p-3.5 clip-tactical shadow-[0_4px_24px_rgba(0,0,0,0.8)]"
         >
-          <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-mono uppercase tracking-widest font-bold mb-2 px-1 border-b border-gunmetal pb-1">
+          <div className="flex items-center justify-between gap-2 text-[9px] sm:text-[10px] font-mono uppercase tracking-widest font-bold mb-2 px-1 border-b border-gunmetal pb-1">
             <div className="flex items-center gap-1.5 text-sand">
-              <Clock className="w-3.5 h-3.5 text-sand" />
+              <Clock className="w-3.5 h-3.5 text-sand shrink-0" />
               <span>TOURNAMENT COUNTDOWN</span>
             </div>
-            <span className="text-olive-light flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-olive-light animate-ping" />
-              LIVE TELEMETRY
+            <span className="text-olive-light flex items-center gap-1 text-right">
+              <span className="w-1.5 h-1.5 rounded-full bg-olive-light animate-ping shrink-0" />
+              SELECTION ROUNDS • DEC 5
             </span>
           </div>
 
